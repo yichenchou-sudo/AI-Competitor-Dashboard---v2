@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CR Trend · US Subcategories · MVF</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ground:   #F5F1EB;
+  --surface:  #EDE8E0;
+  --text:     #1A1A1C;
+  --muted:    #6B6560;
+  --rule:     #C8C2B8;
+  --vt:       #C84018;
+  --ms:       #1845B0;
+}
+
+body {
+  background: var(--ground);
+  background-image:
+    linear-gradient(rgba(0,0,0,0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.045) 1px, transparent 1px);
+  background-size: 20px 20px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  color: var(--text);
+}
+
+.card {
+  background: var(--ground);
+  width: 620px;
+  border: 1px solid var(--rule);
+  padding: 30px 30px 24px;
+  position: relative;
+}
+
+/* ── Header ──────────────────────────────── */
+.header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 30px;
+  font-weight: normal;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  color: var(--text);
+}
+
+.subtitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 5px;
+  font-style: italic;
+}
+
+/* ── KPI row ─────────────────────────────── */
+.kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left-width: 3px;
+  padding: 12px 14px 11px;
+}
+
+.kpi.vt { border-left-color: var(--vt); }
+.kpi.ms { border-left-color: var(--ms); }
+
+.kpi-label {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.kpi-value {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.kpi.vt .kpi-value { color: var(--vt); }
+.kpi.ms .kpi-value { color: var(--ms); }
+
+.kpi-trend {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.kpi-trend .up { color: #2A8A4C; }
+
+/* ── Chart ───────────────────────────────── */
+.chart-wrap {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+canvas {
+  display: block;
+}
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--text);
+  color: #fff;
+  padding: 9px 11px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: nowrap;
+  display: none;
+  z-index: 10;
+}
+
+.tooltip.show { display: block; }
+
+.t-label {
+  font-size: 9.5px;
+  color: rgba(255,255,255,0.55);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 3px;
+}
+
+.t-vt { color: #F49275; }
+.t-ms { color: #7FA2FF; }
+
+/* ── Footer ──────────────────────────────── */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  gap: 12px;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.leg-line {
+  width: 26px;
+  height: 2px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.leg-line.solid-vt { background: var(--vt); }
+.leg-line.solid-ms { background: var(--ms); }
+.leg-line.mtd {
+  background: repeating-linear-gradient(
+    to right,
+    #9B9590 0, #9B9590 5px,
+    transparent 5px, transparent 9px
+  );
+}
+
+.source-note {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-align: right;
+  line-height: 1.5;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <div class="header">
+    <p class="eyebrow">MVF Analytics · US Lead Generation · Q2 2026</p>
+    <h1>Conversion Rate</h1>
+    <p class="subtitle">Session-to-lead performance across two B2B verticals</p>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi vt">
+      <div class="kpi-label">Vehicle Tracking US</div>
+      <div class="kpi-value">5.11%</div>
+      <div class="kpi-trend"><span class="up">▲</span> +0.77 pp since Mar</div>
+    </div>
+    <div class="kpi ms">
+      <div class="kpi-label">Medical Software US</div>
+      <div class="kpi-value">5.72%</div>
+      <div class="kpi-trend"><span class="up">▲</span> +1.11 pp since Mar</div>
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas id="chart"></canvas>
+    <div class="tooltip" id="tip"></div>
+  </div>
+
+  <div class="footer">
+    <div class="legend">
+      <div class="legend-row">
+        <div class="leg-line solid-vt"></div>
+        Vehicle Tracking US
+      </div>
+      <div class="legend-row">
+        <div class="leg-line solid-ms"></div>
+        Medical Software US
+      </div>
+      <div class="legend-row" style="opacity:0.7">
+        <div class="leg-line mtd"></div>
+        Jun — month to date (as of Jun&thinsp;20)
+      </div>
+    </div>
+    <p class="source-note">Source: MVF GA4<br>Property 254257854</p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ── Data ──────────────────────────────── */
+  const VT = [
+    { month: 'Mar', cr: 4.34, sessions: 40970,  conversions: 1801, mtd: false },
+    { month: 'Apr', cr: 3.78, sessions: 164692, conversions: 6431, mtd: false },
+    { month: 'May', cr: 4.54, sessions: 123904, conversions: 5794, mtd: false },
+    { month: 'Jun', cr: 5.11, sessions: 87506,  conversions: 4543, mtd: true  }
+  ];
+
+  const MS = [
+    { month: 'Mar', cr: 4.61, sessions: 5463,  conversions: 254, mtd: false },
+    { month: 'Apr', cr: 4.31, sessions: 19192, conversions: 842, mtd: false },
+    { month: 'May', cr: 5.10, sessions: 17203, conversions: 891, mtd: false },
+    { month: 'Jun', cr: 5.72, sessions: 10461, conversions: 611, mtd: true  }
+  ];
+
+  /* ── Canvas setup ──────────────────────── */
+  const canvas = document.getElementById('chart');
+  const tip    = document.getElementById('tip');
+  const ctx    = canvas.getContext('2d');
+  const DPR    = window.devicePixelRatio || 1;
+
+  const CARD_INNER = document.querySelector('.card').clientWidth
+                     - parseFloat(getComputedStyle(document.querySelector('.card')).paddingLeft)
+                     - parseFloat(getComputedStyle(document.querySelector('.card')).paddingRight);
+
+  const DW = CARD_INNER;
+  const DH = 268;
+
+  canvas.width  = DW * DPR;
+  canvas.height = DH * DPR;
+  canvas.style.width  = DW + 'px';
+  canvas.style.height = DH + 'px';
+  ctx.scale(DPR, DPR);
+
+  /* ── Layout constants ──────────────────── */
+  const PAD = { top: 18, right: 78, bottom: 46, left: 50 };
+  const CW  = DW - PAD.left - PAD.right;
+  const CH  = DH - PAD.top  - PAD.bottom;
+
+  const Y_MIN = 3.0;
+  const Y_MAX = 6.6;
+
+  const C_VT   = '#C84018';
+  const C_MS   = '#1845B0';
+  const C_GRID = 'rgba(0,0,0,0.065)';
+  const C_AXIS = '#6B6560';
+  const C_BG   = '#F5F1EB';
+
+  /* ── Coordinate helpers ────────────────── */
+  function px(i)   { return PAD.left + (i / (VT.length - 1)) * CW; }
+  function py(val) { return PAD.top  + CH * (1 - (val - Y_MIN) / (Y_MAX - Y_MIN)); }
+
+  function fmtSessions(n) {
+    return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(n);
+  }
+
+  /* ── Animation ─────────────────────────── */
+  let prog = 0;
+  let t0   = null;
+  const DUR = 1500;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function ease(t) { return 1 - Math.pow(1 - t, 3); }
+
+  /* ── Draw ───────────────────────────────── */
+  function draw(p) {
+    ctx.clearRect(0, 0, DW, DH);
+
+    /* Y grid + labels */
+    const ticks = [3.5, 4.0, 4.5, 5.0, 5.5, 6.0];
+    ticks.forEach(v => {
+      const y = py(v);
+      ctx.beginPath();
+      ctx.moveTo(PAD.left, y);
+      ctx.lineTo(PAD.left + CW, y);
+      ctx.strokeStyle = C_GRID;
+      ctx.lineWidth   = 1;
+      ctx.setLineDash([]);
+      ctx.stroke();
+
+      ctx.fillStyle  = C_AXIS;
+      ctx.font       = `10px 'Courier New', monospace`;
+      ctx.textAlign  = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(v.toFixed(1) + '%', PAD.left - 7, y);
+    });
+
+    /* X axis labels */
+    VT.forEach((d, i) => {
+      const x     = px(i);
+      const label = d.mtd ? 'Jun' : d.month;
+      ctx.fillStyle    = d.mtd ? '#9B9590' : C_AXIS;
+      ctx.font         = `10px 'Courier New', monospace`;
+      ctx.textAlign    = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(label, x, DH - PAD.bottom + 16);
+    });
+
+    /* MTD asterisk row */
+    ctx.fillStyle    = '#9B9590';
+    ctx.font         = `9px 'Courier New', monospace`;
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('MTD', px(3), DH - PAD.bottom + 28);
+
+    /* Year label */
+    ctx.fillStyle = C_AXIS;
+    ctx.font      = `9px 'Courier New', monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('2026', PAD.left + CW / 2, DH - 4);
+
+    /* Draw series */
+    [
+      { data: VT, color: C_VT },
+      { data: MS, color: C_MS }
+    ].forEach(({ data, color }) => {
+      const n   = data.length;
+      const seg = n - 1;
+      const ap  = p * seg;          // animated progress in segment units
+
+      /* Lines */
+      for (let i = 0; i < seg; i++) {
+        if (ap <= i) break;
+        const sp = Math.min(1, ap - i);
+        const x1 = px(i),     y1 = py(data[i].cr);
+        const x2 = px(i + 1), y2 = py(data[i + 1].cr);
+
+        ctx.beginPath();
+        ctx.setLineDash(i === seg - 1 ? [5, 4] : []);
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + (x2 - x1) * sp, y1 + (y2 - y1) * sp);
+        ctx.strokeStyle = color;
+        ctx.lineWidth   = 2.5;
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      /* Dots */
+      data.forEach((d, i) => {
+        const threshold = i === 0 ? 0 : (i / seg) - 0.04;
+        if (p < threshold) return;
+        const dp = Math.min(1, (p - threshold) * 10);
+        if (dp <= 0) return;
+
+        const x = px(i), y = py(d.cr);
+        const r = 4.5 * dp;
+
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        if (d.mtd) {
+          ctx.fillStyle   = C_BG;
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth   = 2;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = color;
+          ctx.fill();
+        }
+      });
+
+      /* End-of-line label */
+      if (p >= 0.98) {
+        const last = data[n - 1];
+        const x = px(n - 1), y = py(last.cr);
+        ctx.fillStyle    = color;
+        ctx.font         = `bold 11.5px 'Courier New', monospace`;
+        ctx.textAlign    = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(last.cr.toFixed(2) + '%', x + 11, y);
+      }
+    });
+  }
+
+  /* ── Animation loop ─────────────────────── */
+  function frame(ts) {
+    if (!t0) t0 = ts;
+    prog = prefersReduced ? 1 : Math.min(1, (ts - t0) / DUR);
+    draw(ease(prog));
+    if (prog < 1) requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+
+  /* ── Tooltip ────────────────────────────── */
+  canvas.addEventListener('mousemove', function (e) {
+    if (prog < 0.98) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const mx   = e.clientX - rect.left;
+
+    /* Find nearest column */
+    let col  = 0;
+    let best = Infinity;
+    for (let i = 0; i < VT.length; i++) {
+      const d = Math.abs(mx - px(i));
+      if (d < best) { best = d; col = i; }
+    }
+    if (best > 55) { tip.classList.remove('show'); return; }
+
+    const vt = VT[col];
+    const ms = MS[col];
+    const mo = vt.month + ' 2026' + (vt.mtd ? ' — MTD' : '');
+
+    tip.innerHTML =
+      `<div class="t-label">${mo}</div>` +
+      `<div class="t-vt">Vehicle Tracking  ${vt.cr.toFixed(2)}%  ·  ${fmtSessions(vt.sessions)} sessions  ·  ${vt.conversions.toLocaleString()} leads</div>` +
+      `<div class="t-ms">Medical Software  ${ms.cr.toFixed(2)}%  ·  ${fmtSessions(ms.sessions)} sessions  ·  ${ms.conversions.toLocaleString()} leads</div>`;
+
+    let tx = px(col) + 14;
+    let ty = Math.min(py(vt.cr), py(ms.cr)) - 12;
+
+    const tw = tip.offsetWidth  || 340;
+    const th = tip.offsetHeight || 68;
+
+    if (tx + tw > DW - 4)    tx = px(col) - tw - 14;
+    if (ty < 2)               ty = 4;
+    if (ty + th > DH - 4)    ty = DH - th - 4;
+
+    tip.style.left = tx + 'px';
+    tip.style.top  = ty + 'px';
+    tip.classList.add('show');
+  });
+
+  canvas.addEventListener('mouseleave', () => tip.classList.remove('show'));
+
+})();
+</script>
+
+</body>
+</html>
